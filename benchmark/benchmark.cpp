@@ -297,12 +297,19 @@ static void BM(benchmark::State &state) {
     // BENCHMARK_TEMPLATE(BM, FN, P1, P2, P3, P4, P5, CounterGroup::Stalls) 
     //    ->RangeMultiplier(2)->Range(1 << 8, 1 << 20); 
 
+#define REGISTER_BM_ARM(FN, P1, P2, P3, P4, P5) \
+    BENCHMARK_TEMPLATE(BM, FN, P1, P2, P3, P4, P5, CounterGroup::Core) \
+        ->RangeMultiplier(2)->Range(1 << 8, 1 << 22); \
+
+
+#if !defined(SVE2)
 REGISTER_BM(varint_decode_scalar,                            95,  2, 1, 1, 1)
 //REGISTER_BM(varint_decode_scalar_tail,                       95,  2, 1, 1, 1)
 REGISTER_BM(call_varint_decode_hwy_portable,                 95,  2, 1, 1, 1)
 REGISTER_BM(call_varint_decode_hwy_portable_nomask,          95,  2, 1, 1, 1)
 REGISTER_BM(call_varint_decode_hwy_portable_wmacclib,        95,  2, 1, 1, 1)
 //REGISTER_BM(call_varint_decode_hwy_portable_early_branch,    95,  2, 1, 1, 1)
+#endif
 #if defined(RISCV)
 REGISTER_BM(varint_decode_vecshift,                          95,  2, 1, 1, 1)
 REGISTER_BM(call_varint_decode_hwy_riscv,                    95,  2, 1, 1, 1)
@@ -310,8 +317,13 @@ REGISTER_BM(call_varint_decode_hwy_riscv_wmacclib,           95,  2, 1, 1, 1)
 REGISTER_BM(call_varint_decode_hwy_riscv_nomask,             95,  2, 1, 1, 1)
 REGISTER_BM(call_varint_decode_hwy_riscv_mul_add,            95,  2, 1, 1, 1)
 #elif defined(SVE2)
-REGISTER_BM(varint_decode_arm,                               95,  2, 1, 1, 1)
-REGISTER_BM(varint_decode_arm_early_branch,                  95,  2, 1, 1, 1)
+REGISTER_BM_ARM(varint_decode_scalar,                            95,  2, 1, 1, 1)
+//REGISTER__ARMBM(varint_decode_scalar_tail,                       95,  2, 1, 1, 1)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable,                 95,  2, 1, 1, 1)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable_nomask,          95,  2, 1, 1, 1)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable_wmacclib,        95,  2, 1, 1, 1)
+REGISTER_BM_ARM(varint_decode_arm,                               95,  2, 1, 1, 1)
+REGISTER_BM_ARM(varint_decode_arm_early_branch,                  95,  2, 1, 1, 1)
 #endif
 
 //REGISTER_BM(varint_decode_scalar,                            90,  4, 3, 2, 1)
@@ -331,12 +343,14 @@ REGISTER_BM(varint_decode_arm_early_branch,                  95,  2, 1, 1, 1)
 //REGISTER_BM(varint_decode_arm_early_branch,                  90,  4, 3, 2, 1)
 //#endif
 
+#if !defined(SVE2)
 REGISTER_BM(varint_decode_scalar,                            81,  7, 6, 5, 1)
 //REGISTER_BM(varint_decode_scalar_tail,                       81,  7, 6, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_portable,                 81,  7, 6, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_portable_nomask,          81,  7, 6, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_portable_wmacclib,        81,  7, 6, 5, 1)
 //REGISTER_BM(call_varint_decode_hwy_portable_early_branch,    81,  7, 6, 5, 1)
+#endif
 #if defined(RISCV)
 REGISTER_BM(varint_decode_vecshift,                          81,  7, 6, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_riscv,                    81,  7, 6, 5, 1)
@@ -344,16 +358,24 @@ REGISTER_BM(call_varint_decode_hwy_riscv_wmacclib,           81,  7, 6, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_riscv_nomask,             81,  7, 6, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_riscv_mul_add,            81,  7, 6, 5, 1)
 #elif defined(SVE2)
-REGISTER_BM(varint_decode_arm,                               81,  7, 6, 5, 1)
-REGISTER_BM(varint_decode_arm_early_branch,                  81,  7, 6, 5, 1)
+REGISTER_BM_ARM(varint_decode_scalar,                            81,  7, 6, 5, 1)
+//REGISTER__ARMBM(varint_decode_scalar_tail,                       81,  7, 6, 5, 1)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable,                 81,  7, 6, 5, 1)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable_nomask,          81,  7, 6, 5, 1)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable_wmacclib,        81,  7, 6, 5, 1)
+//REGISTER_BM(call_varint_decode_hwy_portable_early_branch,    81,  7, 6, 5, 1)
+REGISTER_BM_ARM(varint_decode_arm,                               81,  7, 6, 5, 1)
+REGISTER_BM_ARM(varint_decode_arm_early_branch,                  81,  7, 6, 5, 1)
 #endif
 
+#if !defined(SVE2)
 REGISTER_BM(varint_decode_scalar,                            72, 13, 9, 5, 1)
 //REGISTER_BM(varint_decode_scalar_tail,                       72, 13, 9, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_portable,                 72, 13, 9, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_portable_nomask,          72, 13, 9, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_portable_wmacclib,        72, 13, 9, 5, 1)
 //REGISTER_BM(call_varint_decode_hwy_portable_early_branch,    72, 13, 9, 5, 1)
+#endif
 #if defined(RISCV)
 REGISTER_BM(varint_decode_vecshift,                          72, 13, 9, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_riscv,                    72, 13, 9, 5, 1)
@@ -361,8 +383,14 @@ REGISTER_BM(call_varint_decode_hwy_riscv_wmacclib,           72, 13, 9, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_riscv_nomask,             72, 13, 9, 5, 1)
 REGISTER_BM(call_varint_decode_hwy_riscv_mul_add,            72, 13, 9, 5, 1)
 #elif defined(SVE2)
-REGISTER_BM(varint_decode_arm,                               72, 13, 9, 5, 1)
-REGISTER_BM(varint_decode_arm_early_branch,                  72, 13, 9, 5, 1)
+REGISTER_BM_ARM(varint_decode_scalar,                            72, 13, 9, 5, 1)
+//REGISTER__ARMBM(varint_decode_scalar_tail,                       72, 13, 9, 5, 1)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable,                 72, 13, 9, 5, 1)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable_nomask,          72, 13, 9, 5, 1)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable_wmacclib,        72, 13, 9, 5, 1)
+//REGISTER_BM(call_varint_decode_hwy_portable_early_branch,    72, 13, 9, 5, 1)
+REGISTER_BM_ARM(varint_decode_arm,                               72, 13, 9, 5, 1)
+REGISTER_BM_ARM(varint_decode_arm_early_branch,                  72, 13, 9, 5, 1)
 #endif
 
 //REGISTER_BM(varint_decode_scalar,                           100,  0,  0, 0, 0)
@@ -450,12 +478,14 @@ REGISTER_BM(varint_decode_arm_early_branch,                  72, 13, 9, 5, 1)
 //REGISTER_BM(varint_decode_arm_early_branch,                   0,  0, 0, 0, 100)
 //#endif
 
+#if !defined(SVE2)
 REGISTER_BM(varint_decode_scalar,                            20, 20, 20, 20, 20)
 //REGISTER_BM(varint_decode_scalar_tail,                       20, 20, 20, 20, 20)
 REGISTER_BM(call_varint_decode_hwy_portable,                 20, 20, 20, 20, 20)
 REGISTER_BM(call_varint_decode_hwy_portable_nomask,          20, 20, 20, 20, 20)
 REGISTER_BM(call_varint_decode_hwy_portable_wmacclib,        20, 20, 20, 20, 20)
 //REGISTER_BM(call_varint_decode_hwy_portable_early_branch,    20, 20, 20, 20, 20)
+#endif
 #if defined(RISCV)
 REGISTER_BM(varint_decode_vecshift,                          20, 20, 20, 20, 20)
 REGISTER_BM(call_varint_decode_hwy_riscv,                    20, 20, 20, 20, 20)
@@ -463,8 +493,14 @@ REGISTER_BM(call_varint_decode_hwy_riscv_wmacclib,           20, 20, 20, 20, 20)
 REGISTER_BM(call_varint_decode_hwy_riscv_nomask,             20, 20, 20, 20, 20)
 REGISTER_BM(call_varint_decode_hwy_riscv_mul_add,            20, 20, 20, 20, 20)
 #elif defined(SVE2)
-REGISTER_BM(varint_decode_arm,                               20, 20, 20, 20, 20)
-REGISTER_BM(varint_decode_arm_early_branch,                  20, 20, 20, 20, 20)
+REGISTER_BM_ARM(varint_decode_scalar,                            20, 20, 20, 20, 20)
+//REGISTER__ARMBM(varint_decode_scalar_tail,                       20, 20, 20, 20, 20)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable,                 20, 20, 20, 20, 20)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable_nomask,          20, 20, 20, 20, 20)
+REGISTER_BM_ARM(call_varint_decode_hwy_portable_wmacclib,        20, 20, 20, 20, 20)
+//REGISTER_BM(call_varint_decode_hwy_portable_early_branch,    20, 20, 20, 20, 20)
+REGISTER_BM_ARM(varint_decode_arm,                               20, 20, 20, 20, 20)
+REGISTER_BM_ARM(varint_decode_arm_early_branch,                  20, 20, 20, 20, 20)
 #endif
 
 BENCHMARK_MAIN();
