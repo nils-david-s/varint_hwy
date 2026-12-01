@@ -220,6 +220,7 @@ static void BM(benchmark::State &state) {
                 benchmark::Counter::kAvgThreads);
         }
     }
+
     else if constexpr (Group == CounterGroup::Cache) {
         PerfCounter insn_counter(PERF_TYPE_HARDWARE, PERF_COUNT_HW_INSTRUCTIONS);
         PerfCounter cache_misses_l1i(PERF_TYPE_HW_CACHE, PERF_COUNT_HW_CACHE_L1I
@@ -230,13 +231,18 @@ static void BM(benchmark::State &state) {
                                     | (PERF_COUNT_HW_CACHE_OP_READ << 8)
                                     | (PERF_COUNT_HW_CACHE_RESULT_MISS << 16),
                                     insn_counter.fd());
-        // Not supported on K1 board
-        //PerfCounter cache_misses_ll(PERF_TYPE_HW_CACHE, PERF_COUNT_HW_CACHE_LL 
-        //                          | (PERF_COUNT_HW_CACHE_OP_READ << 8) 
-        //                          | (PERF_COUNT_HW_CACHE_RESULT_MISS << 16),
-        //                          insn_counter.fd());
+
+
+#if defined(RISCV)
         PerfCounter stalled_backend_counter(PERF_TYPE_HARDWARE, PERF_COUNT_HW_STALLED_CYCLES_BACKEND,
                                     insn_counter.fd());
+#endif
+#if !defined(RISCV)
+        PerfCounter cache_misses_ll(PERF_TYPE_HW_CACHE, PERF_COUNT_HW_CACHE_LL 
+                                  | (PERF_COUNT_HW_CACHE_OP_READ << 8) 
+                                  | (PERF_COUNT_HW_CACHE_RESULT_MISS << 16),
+                                  insn_counter.fd());
+#endif
 
         insn_counter.start_group();
         run();
@@ -247,7 +253,13 @@ static void BM(benchmark::State &state) {
         const auto total_cache_misses_l1d = cache_misses_l1d.read_scaled();
         //const auto total_cache_misses_ll = cache_misses_ll.read_scaled();
         const auto total_instructions = insn_counter.read_scaled();
+#if defined(RISCV)
         const auto total_stalled_backend = stalled_backend_counter.read_scaled();
+#endif
+#if !defined(RISCV)
+        const auto total_cache_misses_ll = cache_misses_ll.read_scaled();
+#endif
+
 
         if (insn_counter.valid()) {
             state.counters["chachemissl1in/insn"] = benchmark::Counter(
@@ -256,12 +268,16 @@ static void BM(benchmark::State &state) {
             state.counters["chachemissl1dn/insn"] = benchmark::Counter(
                 total_cache_misses_l1d / total_instructions,
                 benchmark::Counter::kAvgThreads);
-            //state.counters["chachemissll/insn"] = benchmark::Counter(
-            //    total_cache_misses_ll / total_instructions,
-            //    benchmark::Counter::kAvgThreads);
+#if defined(RISCV)
             state.counters["stallbackendn/insn"] = benchmark::Counter(
                 total_stalled_backend / total_instructions,
                 benchmark::Counter::kAvgThreads);
+#endif
+#if !defined(RISCV)
+            state.counters["chachemissll/insn"] = benchmark::Counter(
+                total_cache_misses_ll / total_instructions,
+                benchmark::Counter::kAvgThreads);
+#endif
         }
     }
     else if constexpr(Group == CounterGroup::Stalls) {
