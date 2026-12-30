@@ -4,6 +4,31 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
+plt.rcParams.update(
+    {
+        "font.size": 20,  # Default font size
+        "axes.labelsize": 22,  # X and Y axis labels
+        "axes.titlesize": 24,  # Plot title
+        "xtick.labelsize": 20,  # X-axis tick labels
+        "ytick.labelsize": 20,  # Y-axis tick labels
+        "legend.fontsize": 20,  # Legend
+    }
+)
+
+FUNCTION_ALIASES = {
+    "varint_decode_scalar": "scalar",
+    "varint_decode_vecshift": "vecshift",
+    "call_varint_decode_hwy_portable_wmacclib": "hwy_port_wmacclib",
+    "call_varint_decode_hwy_portable_nomask": "hwy_port_nomask",
+    "call_varint_decode_hwy_portable": "hwy_port",
+    "call_varint_decode_hwy_riscv": "hwy_riscv",
+    "call_varint_decode_hwy_riscv_mul_add": "hwy_riscv_mul_add",
+    "call_varint_decode_hwy_riscv_nomask": "hwy_riscv_nomask",
+    "call_varint_decode_hwy_riscv_wmacclib": "hwy_riscv_wmacclib",
+    "varint_decode_arm": "arm",
+    "varint_decode_arm_early_branch": "arm_early_branch",
+}
+
 NON_METRIC_FIELDS = {
     "name",
     "family_index",
@@ -71,13 +96,25 @@ def collect_metrics(data, selected_functions=None):
 
 
 def plot_metric(
-    metric_name, benchmarks, output_dir, title, colors, throughput_max=None
+    metric_name,
+    benchmarks,
+    output_dir,
+    title,
+    colors,
+    legend,
+    throughput_max=None,
+    ld_max=None,
+    be_max=None,
+    bm_max=None,
 ):
     output_dir.mkdir(parents=True, exist_ok=True)
 
     fig, ax = plt.subplots(figsize=(10, 6))
 
     is_throughput = metric_name == "bytes_per_second"
+    is_l1d = metric_name == "chachemissl1dn/insn"
+    is_be = metric_name == "stallbackendn/insn"
+    is_bm = metric_name == "branchmissn/branchn"
 
     for i, (variant, points) in enumerate(benchmarks.items()):
         x = [point[0] for point in points]
@@ -91,28 +128,32 @@ def plot_metric(
             x,
             y,
             marker="o",
-            label=variant,
+            label=FUNCTION_ALIASES.get(variant, variant),
             color=colors[i % len(colors)],
         )
 
     ax.set_xscale("log", base=2)
     ax.set_xlabel("Message Size (bytes)")
     if is_throughput:
-        ax.set_ylabel("Throughput (100 MiB/s)")
+        ax.set_ylabel("Throughput (MiB/s)")
         ax.set_ylim(0, throughput_max)
-    else:
-        ax.set_ylabel(metric_name)
+    elif is_l1d:
+        ax.set_ylim(0, ld_max)
+    elif is_be:
+        ax.set_ylim(0, be_max)
+    elif is_bm:
+        ax.set_ylim(0, bm_max)
     ax.set_title(title)
 
     ax.grid(True, alpha=0.3)
-    ax.legend()
+    ax.legend(ncol=legend)
 
     fig.tight_layout()
 
-    filename = metric_name.replace("/", "_") + ".png"
+    filename = metric_name.replace("/", "_") + ".pdf"
     output_file = output_dir / filename
 
-    fig.savefig(output_file, dpi=150)
+    fig.savefig(output_file, format="pdf", bbox_inches="tight")
     plt.close(fig)
 
     print(f"Created {output_file}")
@@ -133,6 +174,13 @@ def main():
         help="Output directory (default: plots)",
     )
     parser.add_argument(
+        "-l",
+        "--legend",
+        type=float,
+        default=1,
+        help="Number of columns in the legend",
+    )
+    parser.add_argument(
         "-f",
         "--functions",
         nargs="+",
@@ -143,7 +191,25 @@ def main():
         "--throughput-max",
         type=float,
         default=None,
-        help="Maximum throughput axis value in units of 100 MiB/s",
+        help="Maximum throughput axis value",
+    )
+    parser.add_argument(
+        "--ld-max",
+        type=float,
+        default=None,
+        help="Maximum l1d axis value",
+    )
+    parser.add_argument(
+        "--be-max",
+        type=float,
+        default=None,
+        help="Maximum backend stall axis value",
+    )
+    parser.add_argument(
+        "--bm-max",
+        type=float,
+        default=None,
+        help="Maximum branchmiss axis value",
     )
 
     args = parser.parse_args()
@@ -159,9 +225,7 @@ def main():
                 output_dir = args.output / distribution_name / group
 
                 title = (
-                    f"{metric_name} "
-                    f"(Distribution: {', '.join(map(str, distribution))}, "
-                    f"Counter group: {group})"
+                    f"{metric_name} (Distribution: {', '.join(map(str, distribution))})"
                 )
 
                 colors = plt.get_cmap("tab10").colors
@@ -175,7 +239,11 @@ def main():
                     output_dir,
                     title,
                     colors,
+                    args.legend,
                     args.throughput_max,
+                    args.ld_max,
+                    args.be_max,
+                    args.bm_max,
                 )
 
 
